@@ -1,0 +1,21 @@
+python3 - <<'PY'
+import json
+
+p = "jobs/2026-11-29__14-36-59/reconcile-bug__9nHdtix/agent/trajectory.json"
+
+with open(p) as f:
+    data = json.load(f)
+
+for step in data["steps"]:
+    if step.get("source") != "agent":
+        continue
+
+    print(f"\n{'='*15} STEP {step['step_id']} {'='*15}")
+    print(step.get("message", "")[:700])
+
+    for call in step.get("tool_calls", []):
+        print("COMMAND:", call.get("arguments", {}).get("keystrokes", "").strip())
+
+    for result in step.get("observation", {}).get("results", []):
+        print("OUTPUT:", result.get("content", "")[:500])
+PY

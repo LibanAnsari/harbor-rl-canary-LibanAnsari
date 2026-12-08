@@ -1,0 +1,74 @@
+{
+    "results": {
+        "tool": {
+            "name": "pytest",
+            "version": "8.4.1"
+        },
+        "summary": {
+            "tests": 6,
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "pending": 0,
+            "other": 0,
+            "start": 1795899758.3702948,
+            "stop": 1795899758.5954528
+        },
+        "tests": [
+            {
+                "name": "test_state.py::test_cli_requires_exactly_one_argument",
+                "status": "passed",
+                "duration": 0.05235510099737439,
+                "start": 1795899758.3935316,
+                "stop": 1795899758.4462605,
+                "retries": 0,
+                "file_path": "test_state.py"
+            },
+            {
+                "name": "test_state.py::test_reconciliation_handles_transaction_statuses",
+                "status": "passed",
+                "duration": 0.032111118009197526,
+                "start": 1795899758.4465907,
+                "stop": 1795899758.4790182,
+                "retries": 0,
+                "file_path": "test_state.py"
+            },
+            {
+                "name": "test_state.py::test_duplicate_transactions_use_latest_instant",
+                "status": "passed",
+                "duration": 0.03473829499853309,
+                "start": 1795899758.4793916,
+                "stop": 1795899758.5144315,
+                "retries": 0,
+                "file_path": "test_state.py"
+            },
+            {
+                "name": "test_state.py::test_malformed_timestamps_are_ignored",
+                "status": "passed",
+                "duration": 0.023917778002214618,
+                "start": 1795899758.5146334,
+                "stop": 1795899758.5387874,
+                "retries": 0,
+                "file_path": "test_state.py"
+            },
+            {
+                "name": "test_state.py::test_duplicate_same_instant_prefers_later_csv_row",
+                "status": "passed",
+                "duration": 0.02688191800552886,
+                "start": 1795899758.5389962,
+                "stop": 1795899758.5660908,
+                "retries": 0,
+                "file_path": "test_state.py"
+            },
+            {
+                "name": "test_state.py::test_duplicate_nanosecond_precision_with_timezone_offsets",
+                "status": "passed",
+                "duration": 0.02840168100374285,
+                "start": 1795899758.566305,
+                "stop": 1795899758.5949593,
+                "retries": 0,
+                "file_path": "test_state.py"
+            }
+        ]
+    }
+}

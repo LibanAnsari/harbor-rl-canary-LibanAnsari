@@ -1,0 +1,247 @@
+[?2004hroot@beec36f6efa1:/app# asciinema rec --stdin /logs/agent/recording.cast
+[?2004l[0;32masciinema: recording asciicast to /logs/agent/recording.cast[0m
+[0;32masciinema: press <ctrl-d> or type "exit" when you're done[0m
+[?2004hroot@beec36f6efa1:/app# clear
+[?2004l[H[J[3J[?2004hroot@beec36f6efa1:/app# ls -la /app
+[?2004ltotal 16
+drwxr-xr-x 1 root root 4096 Nov 29 14:34 .
+drwxr-xr-x 1 root root 4096 Nov 29 17:28 ..
+-rw-r--r-- 1 root root 1208 Nov 28 14:56 reconcile.py
+-rw-r--r-- 1 root root  137 Nov 28 21:53 sample_transactions.csv
+[?2004hroot@beec36f6efa1:/app# cat /app/reconcile.py
+[?2004limport csv
+import json
+import sys
+from decimal import Decimal
+
+
+def reconcile(csv_path: str) -> dict[str, float | int]:
+    latest_records: dict[str, dict[str, str]] = {}
+
+    with open(csv_path, newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            tx_id = row["tx_id"].strip()
+            if tx_id not in latest_records or row["timestamp"].strip() > latest_records[tx_id]["timestamp"].strip():
+                latest_records[tx_id] = row
+
+    total_valid_amount = Decimal("0")
+    valid_count = 0
+    failed_count = 0
+
+    for row in latest_records.values():
+        status = row["status"].strip()
+        if status == "SUCCESS":
+            valid_count += 1
+            total_valid_amount += Decimal(row["amount"].strip())
+        else:
+            failed_count += 1
+
+    return {
+        "total_valid_amount": float(total_valid_amount),
+        "valid_count": valid_count,
+        "failed_count": failed_count,
+    }
+
+
+def main() -> None:
+    if len(sys.argv) != 2:
+        print("Usage: python reconcile.py <csv_path>")
+        sys.exit(0)
+
+    result = reconcile(sys.argv[1])
+    print(json.dumps(result))
+
+
+if __name__ == "__main__":
+    main()
+[?2004hroot@beec36f6efa1:/app# cat /app/sample_transactions.csv
+[?2004ltx_id,timestamp,amount,status
+tx1,2026-01-01T12:00:00.123456789+02:00,50.00,SUCCESS
+tx1,2026-01-01T10:00:00.123456100+00:00,99.00,FAILED
+[?2004hroot@beec36f6efa1:/app# python3 /app/reconcile.py /app/sample_transactions.csv
+[?2004l{"total_valid_amount": 50.0, "valid_count": 1, "failed_count": 0}
+[?2004hroot@beec36f6efa1:/app# python3 --version
+[?2004lPython 3.12.16
+[?2004hroot@beec36f6efa1:/app# python3 -c "import datetime; print(datetime.datetime.fromisoformat('2026-01-01T12:00:00.123456789+02:00'))"
+[?2004l2026-01-01 12:00:00.123456+02:00
+[?2004hroot@beec36f6efa1:/app# python3 -c "import datetime; dt1 = datetime.datetime.fromisoformat('2026-01-01T12:00:00.123456789+02:00'); dt2 = datetime.datetime.fromisoformat('2026-01-01T12:00:00.123456788+02:00'); print(dt1, dt2, dt1 == dt2, dt1 > dt2)"
+[?2004l2026-01-01 12:00:00.123456+02:00 2026-01-01 12:00:00.123456+02:00 True False
+[?2004hroot@beec36f6efa1:/app# python3 -c "import datetime, re; print(datetime)"
+[?2004l<module 'datetime' from '/usr/local/lib/python3.12/datetime.py'>
+[?2004hroot@beec36f6efa1:/app# python3 -c "
+[?2004l[?2004h> import datetime, re
+[?2004l[?2004h> def parse_timestamp(s):
+[?2004l[?2004h>     # Remove trailing Z or parse with fromisoformat
+[?2004l[?2004h>     # Actually datetime.fromisoformat handles Z in Python 3.11+
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         dt = datetime.datetime.fromisoformat(s)
+[?2004l[?2004h>     except Exception:
+[?2004l[?2004h>         return None
+[?2004l[?2004h>     return dt
+[?2004l[?2004h> print(parse_timestamp('2026-01-01T12:00:00.123456789+02:00'))
+[?2004l[?2004h> "
+[?2004l2026-01-01 12:00:00.123456+02:00
+[?2004hroot@beec36f6efa1:/app# python3 -c "
+[?2004l[?2004h> import datetime, re
+[?2004l[?2004h> 
+[?2004l[?2004h> ISO_RE = re.compile(r'^(\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2})(?:\.(\d{1,9}))?(Z|[+-]\d{2}:?\d{2})?$', re.IGNORECASE)
+[?2004l[?2004h> 
+[?2004l[?2004h> def parse_ts(s):
+[?2004l[?2004h>     s = s.strip()
+[?2004l[?2004h>     m = ISO_RE.match(s)
+[?2004l[?2004h>     if not m:
+[?2004l[?2004h>         # Try standard fromisoformat as fallback or return None
+[?2004l[?2004h>         try:
+[?2004l[?2004h>             dt = datetime.datetime.fromisoformat(s)
+[?2004l[?2004h>             return dt.astimezone(datetime.timezone.utc), 0
+[?2004l[?2004h>         except Exception:
+[?2004l[?2004h>             return None
+[?2004l[?2004h>     base, frac, tz = m.groups()
+[?2004l[?2004h>     if frac is None:
+[?2004l[?2004h>         frac_ns = 0
+[?2004l[?2004h>     else:
+[?2004l[?2004h>         frac_ns = int(frac.ljust(9, '0'))
+[?2004l[?2004h>     
+[?2004l[?2004h>     clean_s = base + (tz if tz else '')
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         dt = datetime.datetime.fromisoformat(clean_s)
+[?2004l[?2004h>     except Exception:
+[?2004l[?2004h>         return None
+[?2004l[?2004h>     
+[?2004l[?2004h>     dt_utc = dt.astimezone(datetime.timezone.utc)
+[?2004l[?2004h>     return (dt_utc, frac_ns)
+[?2004l[?2004h> 
+[?2004l[?2004h> print(parse_ts('2026-01-01T12:00:00.123456789+02:00'))
+[?2004l[?2004h> print(parse_ts('2026-01-01T12:00:00.123456788+02:00'))
+[?2004l[?2004h> t1 = parse_ts('2026-01-01T12:00:00.123456789+02:00')
+[?2004l[?2004h> t2 = parse_ts('2026-01-01T12:00:00.123456788+02:00')
+[?2004l[?2004h> print(t1 > t2)
+[?2004l[?2004h> "
+[?2004l(datetime.datetime(2026, 1, 1, 10, 0, tzinfo=datetime.timezone.utc), 123456789)
+(datetime.datetime(2026, 1, 1, 10, 0, tzinfo=datetime.timezone.utc), 123456788)
+True
+[?2004hroot@beec36f6efa1:/app# python3 -c '
+[?2004l[?2004h> code = """import csv
+[?2004l[?2004h> import json
+[?2004l[?2004h> import sys
+[?2004l[?2004h> import re
+[?2004l[?2004h> from decimal import Decimal, InvalidOperation
+[?2004l[?2004h> import datetime
+[?2004l[?2004h> 
+[?2004l[?2004h> ISO_RE = re.compile(r"^(\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2})(?:\.(\d{1,9}))?(Z|[+-]\d{2}:?\d{2})?$", re.IGNORECASE)
+[?2004l[?2004h> 
+[?2004l[?2004h> def parse_timestamp(s):
+[?2004l[?2004h>     if not s:
+[?2004l[?2004h>         return None
+[?2004l[?2004h>     s = s.strip()
+[?2004l[?2004h>     m = ISO_RE.match(s)
+[?2004l[?2004h>     if not m:
+[?2004l[?2004h>         try:
+[?2004l[?2004h>             dt = datetime.datetime.fromisoformat(s)
+[?2004l[?2004h>             return (dt.astimezone(datetime.timezone.utc), 0)
+[?2004l[?2004h>         except Exception:
+[?2004l[?2004h>             return None
+[?2004l[?2004h>     base, frac, tz = m.groups()
+[?2004l[?2004h>     if frac is None:
+[?2004l[?2004h>         frac_ns = 0
+[?2004l[?2004h>     else:
+[?2004l[?2004h>         frac_ns = int(frac.ljust(9, "0"))
+[?2004l[?2004h>     
+[?2004l[?2004h>     clean_s = base + (tz if tz else "")
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         dt = datetime.datetime.fromisoformat(clean_s)
+[?2004l[?2004h>     except Exception:
+[?2004l[?2004h>         return None
+[?2004l[?2004h>     
+[?2004l[?2004h>     dt_utc = dt.astimezone(datetime.timezone.utc)
+[?2004l[?2004h>     return (dt_utc, frac_ns)
+[?2004l[?2004h> 
+[?2004l[?2004h> def reconcile(csv_path: str) -> dict[str, float | int]:
+[?2004l[?2004h>     latest_records = {}
+[?2004l[?2004h>     latest_timestamps = {}
+[?2004l[?2004h> 
+[?2004l[?2004h>     with open(csv_path, newline="", encoding="utf-8") as f:
+[?2004l[?2004h>         reader = csv.DictReader(f)
+[?2004l[?2004h>         for row in reader:
+[?2004l[?2004h>             tx_id_raw = row.get("tx_id")
+[?2004l[?2004h>             if tx_id_raw is None:
+[?2004l[?2004h>                 continue
+[?2004l[?2004h>             tx_id = tx_id_raw.strip()
+[?2004l[?2004h>             ts_raw = row.get("timestamp")
+[?2004l[?2004h>             parsed_ts = parse_timestamp(ts_raw)
+[?2004l[?2004h>             if parsed_ts is None:
+[?2004l[?2004h>                 continue
+[?2004l[?2004h>             
+[?2004l[?2004h>             if tx_id not in latest_timestamps or parsed_ts >= latest_timestamps[tx_id]:
+[?2004l[?2004h>                 latest_timestamps[tx_id] = parsed_ts
+[?2004l[?2004h>                 latest_records[tx_id] = row
+[?2004l[?2004h> 
+[?2004l[?2004h>     total_valid_amount = Decimal("0")
+[?2004l[?2004h>     valid_count = 0
+[?2004l[?2004h>     failed_count = 0
+[?2004l[?2004h> 
+[?2004l[?2004h>     for row in latest_records.values():
+[?2004l[?2004h>         status_raw = row.get("status")
+[?2004l[?2004h>         status = status_raw.strip() if status_raw else ""
+[?2004l[?2004h>         if status == "SUCCESS":
+[?2004l[?2004h>             valid_count += 1
+[?2004l[?2004h>             amount_raw = row.get("amount", "0")
+[?2004l[?2004h>             try:
+[?2004l[?2004h>                 total_valid_amount += Decimal(amount_raw.strip())
+[?2004l[?2004h>             except (InvalidOperation, AttributeError):
+[?2004l[?2004h>                 pass
+[?2004l[?2004h>         elif status == "FAILED":
+[?2004l[?2004h>             failed_count += 1
+[?2004l[?2004h> 
+[?2004l[?2004h>     return {
+[?2004l[?2004h>         "total_valid_amount": float(total_valid_amount),
+[?2004l[?2004h>         "valid_count": valid_count,
+[?2004l[?2004h>         "failed_count": failed_count,
+[?2004l[?2004h>     }
+[?2004l[?2004h> 
+[?2004l[?2004h> def main() -> None:
+[?2004l[?2004h>     if len(sys.argv) != 2:
+[?2004l[?2004h>         print("Usage: python reconcile.py <csv_path>", file=sys.stderr)
+[?2004l[?2004h>         sys.exit(1)
+[?2004l[?2004h> 
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         result = reconcile(sys.argv[1])
+[?2004l[?2004h>     except Exception as e:
+[?2004l[?2004h>         print(f"Error: {e}", file=sys.stderr)
+[?2004l[?2004h>         sys.exit(1)
+[?2004l[?2004h> 
+[?2004l[?2004h>     print(json.dumps(result))
+[?2004l[?2004h> 
+[?2004l[?2004h> if __name__ == "__main__":
+[?2004l[?2004h>     main()
+[?2004l[?2004h> """
+[?2004l[?2004h> with open("/app/reconcile.py", "w") as f:
+[?2004l[?2004h>     f.write(code)
+[?2004l[?2004h> '
+[?2004l<string>:9: SyntaxWarning: invalid escape sequence '\d'
+[?2004hroot@beec36f6efa1:/app# python3 /app/reconcile.py /app/sample_transactions.csv
+[?2004l{"total_valid_amount": 50.0, "valid_count": 1, "failed_count": 0}
+[?2004hroot@beec36f6efa1:/app# cat << 'EOF' > /app/test_cases.csv
+[?2004l[?2004h> tx_id,timestamp,amount,status
+[?2004l[?2004h> tx_success,2026-01-01T12:00:00+02:00,10.00,SUCCESS
+[?2004l[?2004h> tx_failed,2026-01-01T12:00:00+02:00,20.00,FAILED
+[?2004l[?2004h> tx_pending,2026-01-01T12:00:00+02:00,30.00,PENDING
+[?2004l[?2004h> tx_dup,2026-01-01T10:00:00Z,100.00,SUCCESS
+[?2004l[?2004h> tx_dup,2026-01-01T12:00:00+02:00,50.00,SUCCESS
+[?2004l[?2004h> tx_tz,2026-01-01T10:00:00-02:00,15.00,SUCCESS
+[?2004l[?2004h> tx_tz,2026-01-01T14:00:00+02:00,25.00,SUCCESS
+[?2004l[?2004h> tx_invalid,INVALID_TS,40.00,SUCCESS
+[?2004l[?2004h> tx_invalid,2026-01-01T12:00:00Z,50.00,SUCCESS
+[?2004l[?2004h> tx_same_instant,2026-01-01T12:00:00.123456789+00:00,10.00,SUCCESS
+[?2004l[?2004h> tx_same_instant,2026-01-01T12:00:00.123456789+00:00,20.00,SUCCESS
+[?2004l[?2004h> tx_frac,2026-01-01T12:00:00.123456788+02:00,5.00,SUCCESS
+[?2004l[?2004h> tx_frac,2026-01-01T12:00:00.123456789+02:00,6.00,SUCCESS
+[?2004l[?2004h> EOF
+[?2004l[?2004hroot@beec36f6efa1:/app# python3 /app/reconcile.py /app/test_cases.csv
+[?2004l{"total_valid_amount": 161.0, "valid_count": 6, "failed_count": 1}
+[?2004hroot@beec36f6efa1:/app# python3 /app/reconcile.py
+[?2004lUsage: python reconcile.py <csv_path>
+[?2004hroot@beec36f6efa1:/app# python3 /app/reconcile.py /app/sample_transactions.csv extra
+[?2004lUsage: python reconcile.py <csv_path>
+[?2004hroot@beec36f6efa1:/app# 

@@ -1,0 +1,77 @@
+{
+    "results": {
+        "tool": {
+            "name": "pytest",
+            "version": "8.4.1"
+        },
+        "summary": {
+            "tests": 6,
+            "passed": 5,
+            "failed": 1,
+            "skipped": 0,
+            "pending": 0,
+            "other": 0,
+            "start": 1795899617.4301217,
+            "stop": 1795899617.684899
+        },
+        "tests": [
+            {
+                "name": "test_state.py::test_cli_requires_exactly_one_argument",
+                "status": "passed",
+                "duration": 0.055546930991113186,
+                "start": 1795899617.459878,
+                "stop": 1795899617.515823,
+                "retries": 0,
+                "file_path": "test_state.py"
+            },
+            {
+                "name": "test_state.py::test_reconciliation_handles_transaction_statuses",
+                "status": "passed",
+                "duration": 0.03538338400539942,
+                "start": 1795899617.516112,
+                "stop": 1795899617.551782,
+                "retries": 0,
+                "file_path": "test_state.py"
+            },
+            {
+                "name": "test_state.py::test_duplicate_transactions_use_latest_instant",
+                "status": "passed",
+                "duration": 0.030295060991193168,
+                "start": 1795899617.5520046,
+                "stop": 1795899617.5826867,
+                "retries": 0,
+                "file_path": "test_state.py"
+            },
+            {
+                "name": "test_state.py::test_malformed_timestamps_are_ignored",
+                "status": "passed",
+                "duration": 0.02673849102575332,
+                "start": 1795899617.58298,
+                "stop": 1795899617.6101918,
+                "retries": 0,
+                "file_path": "test_state.py"
+            },
+            {
+                "name": "test_state.py::test_duplicate_same_instant_prefers_later_csv_row",
+                "status": "passed",
+                "duration": 0.02656958799343556,
+                "start": 1795899617.6104624,
+                "stop": 1795899617.63728,
+                "retries": 0,
+                "file_path": "test_state.py"
+            },
+            {
+                "name": "test_state.py::test_duplicate_nanosecond_precision_with_timezone_offsets",
+                "status": "failed",
+                "raw_status": "call_failed",
+                "duration": 0.02803524601040408,
+                "start": 1795899617.6375613,
+                "stop": 1795899617.6801565,
+                "retries": 0,
+                "file_path": "test_state.py",
+                "trace": "tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_duplicate_nanosecond_prec0')\n\n    def test_duplicate_nanosecond_precision_with_timezone_offsets(tmp_path):\n        csv_path = create_csv(tmp_path, [\n            {\n                \"tx_id\": \"tx1\",\n                \"timestamp\": \"2026-01-01T12:00:00.123456789+02:00\",\n                \"amount\": \"50.00\",\n                \"status\": \"SUCCESS\",\n            },\n            {\n                \"tx_id\": \"tx1\",\n                \"timestamp\": \"2026-01-01T10:00:00.123456100+00:00\",\n                \"amount\": \"99.00\",\n                \"status\": \"FAILED\",\n            },\n        ])\n    \n        result = run_reconcile(csv_path)\n    \n        assert result.returncode == 0\n        output = json.loads(result.stdout)\n    \n        assert set(output) == {\n            \"total_valid_amount\",\n            \"valid_count\",\n            \"failed_count\",\n        }\n>       assert output[\"total_valid_amount\"] == pytest.approx(50.00)\nE       assert 0.0 == 50.0 \u00b1 5.0e-05\nE         \nE         comparison failed\nE         Obtained: 0.0\nE         Expected: 50.0 \u00b1 5.0e-05\n\n/tests/test_state.py:205: AssertionError",
+                "message": "The test failed in the call phase due to an assertion error"
+            }
+        ]
+    }
+}

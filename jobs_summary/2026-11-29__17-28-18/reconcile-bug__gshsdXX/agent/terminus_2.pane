@@ -1,0 +1,282 @@
+[?2004hroot@29586f1fabb1:/app# asciinema rec --stdin /logs/agent/recording.cast
+[?2004l[0;32masciinema: recording asciicast to /logs/agent/recording.cast[0m
+[0;32masciinema: press <ctrl-d> or type "exit" when you're done[0m
+[?2004hroot@29586f1fabb1:/app# clear
+[?2004l[H[J[3J[?2004hroot@29586f1fabb1:/app# ls -la /app
+[?2004ltotal 16
+drwxr-xr-x 1 root root 4096 Nov 29 14:34 .
+drwxr-xr-x 1 root root 4096 Nov 29 17:30 ..
+-rw-r--r-- 1 root root 1208 Nov 28 14:56 reconcile.py
+-rw-r--r-- 1 root root  137 Nov 28 21:53 sample_transactions.csv
+[?2004hroot@29586f1fabb1:/app# cat /app/reconcile.py
+[?2004limport csv
+import json
+import sys
+from decimal import Decimal
+
+
+def reconcile(csv_path: str) -> dict[str, float | int]:
+    latest_records: dict[str, dict[str, str]] = {}
+
+    with open(csv_path, newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            tx_id = row["tx_id"].strip()
+            if tx_id not in latest_records or row["timestamp"].strip() > latest_records[tx_id]["timestamp"].strip():
+                latest_records[tx_id] = row
+
+    total_valid_amount = Decimal("0")
+    valid_count = 0
+    failed_count = 0
+
+    for row in latest_records.values():
+        status = row["status"].strip()
+        if status == "SUCCESS":
+            valid_count += 1
+            total_valid_amount += Decimal(row["amount"].strip())
+        else:
+            failed_count += 1
+
+    return {
+        "total_valid_amount": float(total_valid_amount),
+        "valid_count": valid_count,
+        "failed_count": failed_count,
+    }
+
+
+def main() -> None:
+    if len(sys.argv) != 2:
+        print("Usage: python reconcile.py <csv_path>")
+        sys.exit(0)
+
+    result = reconcile(sys.argv[1])
+    print(json.dumps(result))
+
+
+if __name__ == "__main__":
+    main()
+[?2004hroot@29586f1fabb1:/app# cat /app/sample_transactions.csv
+[?2004ltx_id,timestamp,amount,status
+tx1,2026-01-01T12:00:00.123456789+02:00,50.00,SUCCESS
+tx1,2026-01-01T10:00:00.123456100+00:00,99.00,FAILED
+[?2004hroot@29586f1fabb1:/app# python3 --version
+[?2004lPython 3.12.16
+[?2004hroot@29586f1fabb1:/app# python3 /app/reconcile.py /app/sample_transactions.csv
+[?2004l{"total_valid_amount": 50.0, "valid_count": 1, "failed_count": 0}
+[?2004hroot@29586f1fabb1:/app# cat << 'EOF' > /app/reconcile.py
+[?2004l[?2004h> import csv
+[?2004l[?2004h> import json
+[?2004l[?2004h> import sys
+[?2004l[?2004h> from datetime import datetime
+[?2004l[?2004h> from decimal import Decimal
+[?2004l[?2004h> 
+[?2004l[?2004h> def reconcile(csv_path: str) -> dict:
+[?2004l[?2004h>     latest_records: dict[str, tuple[datetime, int, dict]] = {}
+[?2004l[?2004h> 
+[?2004l[?2004h>     with open(csv_path, newline="", encoding="utf-8") as f:
+[?2004l[?2004h>         reader = csv.DictReader(f)
+[?2004l[?2004h>         for idx, row in enumerate(reader):
+[?2004l[?2004h>             tx_id = row.get("tx_id", "").strip()
+[?2004l[?2004h>             if not tx_id:
+[?2004l[?2004h>                 continue
+[?2004l[?2004h>             ts_str = row.get("timestamp", "").strip()
+[?2004l[?2004h>             try:
+[?2004l[?2004h>                 dt = datetime.fromisoformat(ts_str)
+[?2004l[?2004h>             except (ValueError, TypeError):
+[?2004l[?2004h>                 continue
+[?2004l[?2004h> 
+[?2004l[?2004h>             if tx_id not in latest_records:
+[?2004l[?2004h>                 latest_records[tx_id] = (dt, idx, row)
+[?2004l[?2004h>             else:
+[?2004l[?2004h>                 existing_dt, existing_idx, _ = latest_records[tx_id]
+[?2004l[?2004h>                 if dt > existing_dt or (dt == existing_dt and idx > existing_idx):
+[?2004l[?2004h>                     latest_records[tx_id] = (dt, idx, row)
+[?2004l[?2004h> 
+[?2004l[?2004h>     total_valid_amount = Decimal("0")
+[?2004l[?2004h>     valid_count = 0
+[?2004l[?2004h>     failed_count = 0
+[?2004l[?2004h> 
+[?2004l[?2004h>     for dt, idx, row in latest_records.values():
+[?2004l[?2004h>         status = row.get("status", "").strip()
+[?2004l[?2004h>         if status == "SUCCESS":
+[?2004l[?2004h>             valid_count += 1
+[?2004l[?2004h>             try:
+[?2004l[?2004h>                 amount = Decimal(row.get("amount", "0").strip())
+[?2004l[?2004h>             except Exception:
+[?2004l[?2004h>                 amount = Decimal("0")
+[?2004l[?2004h>             total_valid_amount += amount
+[?2004l[?2004h>         elif status == "FAILED":
+[?2004l[?2004h>             failed_count += 1
+[?2004l[?2004h>         # PENDING and other statuses are ignored
+[?2004l[?2004h> 
+[?2004l[?2004h>     return {
+[?2004l[?2004h>         "total_valid_amount": float(total_valid_amount),
+[?2004l[?2004h>         "valid_count": valid_count,
+[?2004l[?2004h>         "failed_count": failed_count,
+[?2004l[?2004h>     }
+[?2004l[?2004h> 
+[?2004l[?2004h> def main() -> None:
+[?2004l[?2004h>     if len(sys.argv) != 2:
+[?2004l[?2004h>         print("Usage: python reconcile.py <csv_path>", file=sys.stderr)
+[?2004l[?2004h>         sys.exit(1)
+[?2004l[?2004h> 
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         result = reconcile(sys.argv[1])
+[?2004l[?2004h>     except Exception as e:
+[?2004l[?2004h>         print(f"Error: {e}", file=sys.stderr)
+[?2004l[?2004h>         sys.exit(1)
+[?2004l[?2004h> 
+[?2004l[?2004h>     print(json.dumps(result))
+[?2004l[?2004h> 
+[?2004l[?2004h> if __name__ == "__main__":
+[?2004l[?2004h>     main()
+[?2004l[?2004h> EOF
+[?2004l[?2004hroot@29586f1fabb1:/app# python3 /app/reconcile.py /app/sample_transactions.csv
+[?2004l{"total_valid_amount": 0.0, "valid_count": 0, "failed_count": 1}
+[?2004hroot@29586f1fabb1:/app# python3 -c "from datetime import datetime; print(datetime.fromisoformat('2026-01-01T12:00:00.123456789+02:00')); print(datetime.fromisoformat('2026-01-01T10:00:00.123456100+00:00'))"
+[?2004l2026-01-01 12:00:00.123456+02:00
+2026-01-01 10:00:00.123456+00:00
+[?2004hroot@29586f1fabb1:/app# python3 -c "import re; from datetime import datetime, timezone, timedelta; print(re.match(r'.*\.(\d+)', '2026-01-01T12:00:00.123456789+02:00').group(1))"
+[?2004l123456789
+[?2004hroot@29586f1fabb1:/app# python3 -c "from datetime import datetime; dt = datetime.fromisoformat('2026-01-01T12:00:00.123456789+02:00'); print(dt.timestamp(), dt.microsecond)"
+[?2004l1767261600.123456 123456
+[?2004hroot@29586f1fabb1:/app# python3 -c "import re, datetime; s = '2026-01-01T12:00:00.123456789+02:00'; m = re.search(r'\.(\d+)', s); print(m.group(1) if m else '0')"
+[?2004l123456789
+[?2004hroot@29586f1fabb1:/app# python3 -c "
+[?2004l[?2004h> import re
+[?2004l[?2004h> from datetime import datetime, timezone
+[?2004l[?2004h> 
+[?2004l[?2004h> def parse_exact_ts(ts_str):
+[?2004l[?2004h>     dt = datetime.fromisoformat(ts_str)
+[?2004l[?2004h>     # extract fractional part if present
+[?2004l[?2004h>     # match digits after dot and before tz (+, -, Z)
+[?2004l[?2004h>     match = re.search(r'\.([0-9]+)', ts_str)
+[?2004l[?2004h>     if match:
+[?2004l[?2004h>         frac_str = match.group(1)
+[?2004l[?2004h>         # pad or truncate to 9 digits
+[?2004l[?2004h>         frac_str = (frac_str + '000000000')[:9]
+[?2004l[?2004h>         ns = int(frac_str)
+[?2004l[?2004h>     else:
+[?2004l[?2004h>         ns = 0
+[?2004l[?2004h>     
+[?2004l[?2004h>     utc_dt = dt.astimezone(timezone.utc)
+[?2004l[?2004h>     epoch_sec = int(utc_dt.replace(microsecond=0, tzinfo=timezone.utc).timestamp())
+[?2004l[?2004h>     # drop microsecond from utc_dt and add exact ns
+[?2004l[?2004h>     total_ns = epoch_sec * 1_000_000_000 + utc_dt.second * 1_000_000_000 + utc_dt.minute * 60_000_000_000 + utc_dt.hour * 3600_000_000_000 + utc_dt.day * 86400_000_000_000 # wait, better: utc_dt timestamp without microsecond * 1e9 + ns
+[?2004l[?2004h>     return utc_dt, ns
+[?2004l[?2004h> 
+[?2004l[?2004h> t1 = parse_exact_ts('2026-01-01T12:00:00.123456789+02:00')
+[?2004l[?2004h> t2 = parse_exact_ts('2026-01-01T10:00:00.123456100+00:00')
+[?2004l[?2004h> print(t1)
+[?2004l[?2004h> print(t2)
+[?2004l[?2004h> print(t1 > t2)
+[?2004l[?2004h> "
+[?2004l(datetime.datetime(2026, 1, 1, 10, 0, 0, 123456, tzinfo=datetime.timezone.utc), 123456789)
+(datetime.datetime(2026, 1, 1, 10, 0, 0, 123456, tzinfo=datetime.timezone.utc), 123456100)
+True
+[?2004hroot@29586f1fabb1:/app# cat << 'EOF' > /app/reconcile.py
+[?2004l[?2004h> import csv
+[?2004l[?2004h> import json
+[?2004l[?2004h> import re
+[?2004l[?2004h> import sys
+[?2004l[?2004h> from datetime import datetime, timezone
+[?2004l[?2004h> from decimal import Decimal
+[?2004l[?2004h> 
+[?2004l[?2004h> def parse_timestamp(ts_str: str):
+[?2004l[?2004h>     # Parse with fromisoformat
+[?2004l[?2004h>     dt = datetime.fromisoformat(ts_str)
+[?2004l[?2004h>     
+[?2004l[?2004h>     # Extract exact fractional seconds (up to 9 digits)
+[?2004l[?2004h>     match = re.search(r'\.([0-9]+)', ts_str)
+[?2004l[?2004h>     if match:
+[?2004l[?2004h>         frac_str = match.group(1)
+[?2004l[?2004h>         frac_str = (frac_str + '000000000')[:9]
+[?2004l[?2004h>         ns = int(frac_str)
+[?2004l[?2004h>     else:
+[?2004l[?2004h>         ns = 0
+[?2004l[?2004h>         
+[?2004l[?2004h>     utc_dt = dt.astimezone(timezone.utc)
+[?2004l[?2004h>     utc_base = utc_dt.replace(microsecond=0)
+[?2004l[?2004h>     return (utc_base, ns)
+[?2004l[?2004h> 
+[?2004l[?2004h> def reconcile(csv_path: str) -> dict:
+[?2004l[?2004h>     latest_records: dict[str, tuple[tuple, int, dict]] = {}
+[?2004l[?2004h> 
+[?2004l[?2004h>     with open(csv_path, newline="", encoding="utf-8") as f:
+[?2004l[?2004h>         reader = csv.DictReader(f)
+[?2004l[?2004h>         for idx, row in enumerate(reader):
+[?2004l[?2004h>             tx_id = row.get("tx_id", "").strip()
+[?2004l[?2004h>             if not tx_id:
+[?2004l[?2004h>                 continue
+[?2004l[?2004h>             ts_str = row.get("timestamp", "").strip()
+[?2004l[?2004h>             try:
+[?2004l[?2004h>                 ts_key = parse_timestamp(ts_str)
+[?2004l[?2004h>             except (ValueError, TypeError, AttributeError):
+[?2004l[?2004h>                 continue
+[?2004l[?2004h> 
+[?2004l[?2004h>             if tx_id not in latest_records:
+[?2004l[?2004h>                 latest_records[tx_id] = (ts_key, idx, row)
+[?2004l[?2004h>             else:
+[?2004l[?2004h>                 existing_ts, existing_idx, _ = latest_records[tx_id]
+[?2004l[?2004h>                 if ts_key > existing_ts or (ts_key == existing_ts and idx > existing_idx):
+[?2004l[?2004h>                     latest_records[tx_id] = (ts_key, idx, row)
+[?2004l[?2004h> 
+[?2004l[?2004h>     total_valid_amount = Decimal("0")
+[?2004l[?2004h>     valid_count = 0
+[?2004l[?2004h>     failed_count = 0
+[?2004l[?2004h> 
+[?2004l[?2004h>     for ts_key, idx, row in latest_records.values():
+[?2004l[?2004h>         status = row.get("status", "").strip()
+[?2004l[?2004h>         if status == "SUCCESS":
+[?2004l[?2004h>             try:
+[?2004l[?2004h>                 amount = Decimal(row.get("amount", "0").strip())
+[?2004l[?2004h>                 valid_count += 1
+[?2004l[?2004h>                 total_valid_amount += amount
+[?2004l[?2004h>             except Exception:
+[?2004l[?2004h>                 # If amount is invalid, ignore or treat as 0? Rule doesn't specify invalid amount, but let's be safe
+[?2004l[?2004h>                 pass
+[?2004l[?2004h>         elif status == "FAILED":
+[?2004l[?2004h>             failed_count += 1
+[?2004l[?2004h>         # PENDING and other statuses are ignored
+[?2004l[?2004h> 
+[?2004l[?2004h>     return {
+[?2004l[?2004h>         "total_valid_amount": float(total_valid_amount),
+[?2004l[?2004h>         "valid_count": valid_count,
+[?2004l[?2004h>         "failed_count": failed_count,
+[?2004l[?2004h>     }
+[?2004l[?2004h> 
+[?2004l[?2004h> def main() -> None:
+[?2004l[?2004h>     if len(sys.argv) != 2:
+[?2004l[?2004h>         print("Usage: python reconcile.py <csv_path>", file=sys.stderr)
+[?2004l[?2004h>         sys.exit(1)
+[?2004l[?2004h> 
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         result = reconcile(sys.argv[1])
+[?2004l[?2004h>     except Exception as e:
+[?2004l[?2004h>         print(f"Error: {e}", file=sys.stderr)
+[?2004l[?2004h>         sys.exit(1)
+[?2004l[?2004h> 
+[?2004l[?2004h>     print(json.dumps(result))
+[?2004l[?2004h> 
+[?2004l[?2004h> if __name__ == "__main__":
+[?2004l[?2004h>     main()
+[?2004l[?2004h> EOF
+[?2004l[?2004hroot@29586f1fabb1:/app# python3 /app/reconcile.py /app/sample_transactions.csv
+[?2004l{"total_valid_amount": 50.0, "valid_count": 1, "failed_count": 0}
+[?2004hroot@29586f1fabb1:/app# python3 /app/reconcile.py
+[?2004lUsage: python reconcile.py <csv_path>
+[?2004hroot@29586f1fabb1:/app# echo $?
+[?2004l1
+[?2004hroot@29586f1fabb1:/app# cat << 'EOF' > /app/test_cases.csv
+[?2004l[?2004h> tx_id,timestamp,amount,status
+[?2004l[?2004h> tx1,invalid-ts,10.00,SUCCESS
+[?2004l[?2004h> tx2,2026-01-01T10:00:00Z,20.00,PENDING
+[?2004l[?2004h> tx3,2026-01-01T10:00:00Z,30.00,SUCCESS
+[?2004l[?2004h> tx3,2026-01-01T10:00:00Z,40.00,SUCCESS
+[?2004l[?2004h> tx4,2026-01-01T09:00:00Z,50.00,FAILED
+[?2004l[?2004h> tx4,2026-01-01T09:00:00+01:00,60.00,FAILED
+[?2004l[?2004h> EOF
+[?2004l[?2004hroot@29586f1fabb1:/app# python3 /app/reconcile.py /app/test_cases.csv
+[?2004l{"total_valid_amount": 40.0, "valid_count": 1, "failed_count": 1}
+[?2004hroot@29586f1fabb1:/app# rm -f /app/test_cases.csv
+[?2004l[?2004hroot@29586f1fabb1:/app# 

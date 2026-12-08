@@ -1,0 +1,7 @@
+PASS bug1_cli_validation (+0.20)
+PASS bug2_business_logic (+0.25)
+PASS bug3_timezone_aware_duplicates (+0.15)
+PASS bug3_malformed_timestamps (+0.10)
+PASS bug3_equal_instant_tie_breaking (+0.10)
+FAIL bug3_nanosecond_precision (+0.00/0.20): total_valid_amount 0.0 != 50.0
+FINAL_REWARD=0.80

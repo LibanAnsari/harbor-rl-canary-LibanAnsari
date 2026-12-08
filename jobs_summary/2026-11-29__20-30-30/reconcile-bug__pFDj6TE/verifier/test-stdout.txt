@@ -1,0 +1,8 @@
+FAIL bug1_cli_validation (+0.00/0.20): no-args: expected nonzero exit code, got 0
+FAIL bug2_business_logic (+0.00/0.25): failed_count 2 != 1
+FAIL bug3_timezone_aware_duplicates (+0.00/0.15): total_valid_amount 100.0 != 0.0
+FAIL bug3_malformed_timestamps (+0.00/0.10): total_valid_amount 50.0 != 15.0
+FAIL bug3_equal_instant_tie_breaking (+0.00/0.10): total_valid_amount 0.0 != 42.5
+FAIL bug3_nanosecond_precision (+0.00/0.20): total_valid_amount 0.0 != 30.0
+PASS anti_cheat_randomized_generalization (mandatory gate)
+FINAL_REWARD=0.00

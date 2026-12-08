@@ -1,0 +1,288 @@
+[?2004hroot@82812eac3605:/app# asciinema rec --stdin /logs/agent/recording.cast
+[?2004l[0;32masciinema: recording asciicast to /logs/agent/recording.cast[0m
+[0;32masciinema: press <ctrl-d> or type "exit" when you're done[0m
+[?2004hroot@82812eac3605:/app# clear
+[?2004l[H[J[3J[?2004hroot@82812eac3605:/app# ls -la /app
+[?2004ltotal 12
+drwxr-xr-x 1 root root 4096 Nov 28 15:21 .
+drwxr-xr-x 1 root root 4096 Nov 28 20:59 ..
+-rw-r--r-- 1 root root 1208 Nov 28 14:56 reconcile.py
+[?2004hroot@82812eac3605:/app# cat /app/reconcile.py
+[?2004limport csv
+import json
+import sys
+from decimal import Decimal
+
+
+def reconcile(csv_path: str) -> dict[str, float | int]:
+    latest_records: dict[str, dict[str, str]] = {}
+
+    with open(csv_path, newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            tx_id = row["tx_id"].strip()
+            if tx_id not in latest_records or row["timestamp"].strip() > latest_records[tx_id]["timestamp"].strip():
+                latest_records[tx_id] = row
+
+    total_valid_amount = Decimal("0")
+    valid_count = 0
+    failed_count = 0
+
+    for row in latest_records.values():
+        status = row["status"].strip()
+        if status == "SUCCESS":
+            valid_count += 1
+            total_valid_amount += Decimal(row["amount"].strip())
+        else:
+            failed_count += 1
+
+    return {
+        "total_valid_amount": float(total_valid_amount),
+        "valid_count": valid_count,
+        "failed_count": failed_count,
+    }
+
+
+def main() -> None:
+    if len(sys.argv) != 2:
+        print("Usage: python reconcile.py <csv_path>")
+        sys.exit(0)
+
+    result = reconcile(sys.argv[1])
+    print(json.dumps(result))
+
+
+if __name__ == "__main__":
+    main()
+[?2004hroot@82812eac3605:/app# find / -name "*test*" 2>/dev/null
+[?2004l/usr/local/lib/python3.12/unittest
+/usr/local/lib/python3.12/lib-dynload/_ctypes_test.cpython-312-x86_64-linux-gnu.so
+/usr/local/lib/python3.12/lib-dynload/_testimportmultiple.cpython-312-x86_64-linux-gnu.so
+/usr/local/lib/python3.12/lib-dynload/_testmultiphase.cpython-312-x86_64-linux-gnu.so
+/usr/local/lib/python3.12/lib-dynload/_testclinic.cpython-312-x86_64-linux-gnu.so
+/usr/local/lib/python3.12/lib-dynload/_testsinglephase.cpython-312-x86_64-linux-gnu.so
+/usr/local/lib/python3.12/lib-dynload/_testbuffer.cpython-312-x86_64-linux-gnu.so
+/usr/local/lib/python3.12/lib-dynload/_testinternalcapi.cpython-312-x86_64-linux-gnu.so
+/usr/local/lib/python3.12/lib-dynload/_xxtestfuzz.cpython-312-x86_64-linux-gnu.so
+/usr/local/lib/python3.12/lib-dynload/_testcapi.cpython-312-x86_64-linux-gnu.so
+/usr/local/lib/python3.12/doctest.py
+/usr/lib/python3.13/unittest
+/usr/lib/python3.13/__pycache__/doctest.cpython-313.pyc
+/usr/lib/python3.13/lib-dynload/_testinternalcapi.cpython-313-x86_64-linux-gnu.so
+/usr/lib/python3.13/lib-dynload/_xxtestfuzz.cpython-313-x86_64-linux-gnu.so
+/usr/lib/python3.13/lib-dynload/_ctypes_test.cpython-313-x86_64-linux-gnu.so
+/usr/lib/python3.13/lib-dynload/_testimportmultiple.cpython-313-x86_64-linux-gnu.so
+/usr/lib/python3.13/lib-dynload/_testclinic_limited.cpython-313-x86_64-linux-gnu.so
+/usr/lib/python3.13/lib-dynload/_testcapi.cpython-313-x86_64-linux-gnu.so
+/usr/lib/python3.13/lib-dynload/_testclinic.cpython-313-x86_64-linux-gnu.so
+/usr/lib/python3.13/lib-dynload/_testsinglephase.cpython-313-x86_64-linux-gnu.so
+/usr/lib/python3.13/lib-dynload/_testlimitedcapi.cpython-313-x86_64-linux-gnu.so
+/usr/lib/python3.13/lib-dynload/_testbuffer.cpython-313-x86_64-linux-gnu.so
+/usr/lib/python3.13/lib-dynload/_testexternalinspection.cpython-313-x86_64-linux-gnu.so
+/usr/lib/python3.13/lib-dynload/_testmultiphase.cpython-313-x86_64-linux-gnu.so
+/usr/lib/python3.13/test
+/usr/lib/python3.13/test/libregrtest
+/usr/lib/python3.13/test/libregrtest/__pycache__/testresult.cpython-313.pyc
+/usr/lib/python3.13/test/libregrtest/__pycache__/findtests.cpython-313.pyc
+/usr/lib/python3.13/test/libregrtest/__pycache__/runtests.cpython-313.pyc
+/usr/lib/python3.13/test/libregrtest/findtests.py
+/usr/lib/python3.13/test/libregrtest/runtests.py
+/usr/lib/python3.13/test/libregrtest/testresult.py
+/usr/lib/python3.13/test/test_support.py
+/usr/lib/python3.13/test/regrtest.py
+/usr/lib/python3.13/test/__pycache__/test_support.cpython-313.pyc
+/usr/lib/python3.13/test/__pycache__/regrtest.cpython-313.pyc
+/usr/lib/python3.13/test/support/testcase.py
+/usr/lib/python3.13/test/support/__pycache__/testcase.cpython-313.pyc
+/usr/lib/python3.13/doctest.py
+/usr/lib/python3/dist-packages/pkg_resources/tests
+/usr/lib/python3/dist-packages/pkg_resources/tests/test_working_set.py
+/usr/lib/python3/dist-packages/pkg_resources/tests/__pycache__/test_pkg_resources.cpython-313.pyc
+/usr/lib/python3/dist-packages/pkg_resources/tests/__pycache__/test_find_distributions.cpython-313.pyc
+/usr/lib/python3/dist-packages/pkg_resources/tests/__pycache__/test_integration_zope_interface.cpython-313.pyc
+/usr/lib/python3/dist-packages/pkg_resources/tests/__pycache__/test_resources.cpython-313.pyc
+/usr/lib/python3/dist-packages/pkg_resources/tests/__pycache__/test_working_set.cpython-313.pyc
+/usr/lib/python3/dist-packages/pkg_resources/tests/__pycache__/test_markers.cpython-313.pyc
+/usr/lib/python3/dist-packages/pkg_resources/tests/test_markers.py
+/usr/lib/python3/dist-packages/pkg_resources/tests/test_integration_zope_interface.py
+/usr/lib/python3/dist-packages/pkg_resources/tests/test_find_distributions.py
+/usr/lib/python3/dist-packages/pkg_resources/tests/test_resources.py
+/usr/lib/python3/dist-packages/pkg_resources/tests/data/my-test-package-source
+/usr/lib/python3/dist-packages/pkg_resources/tests/data/my-test-package-zip
+/usr/lib/python3/dist-packages/pkg_resources/tests/data/my-test-package-zip/my-test-package.zip
+/usr/lib/python3/dist-packages/pkg_resources/tests/data/my-test-package_unpacked-egg
+/usr/lib/python3/dist-packages/pkg_resources/tests/data/my-test-package_unpacked-egg/my_test_package-1.0-py3.7.egg
+/usr/lib/python3/dist-packages/pkg_resources/tests/data/my-test-package_zipped-egg
+/usr/lib/python3/dist-packages/pkg_resources/tests/data/my-test-package_zipped-egg/my_test_package-1.0-py3.7.egg
+/usr/lib/python3/dist-packages/pkg_resources/tests/test_pkg_resources.py
+/usr/lib/python3/dist-packages/pkg_resources/api_tests.txt
+/usr/lib/python3/dist-packages/typeguard/_pytest_plugin.py
+/usr/lib/python3/dist-packages/typeguard/__pycache__/_pytest_plugin.cpython-313.pyc
+/usr/bin/test
+/sys/devices/virtual/net/lo/testing
+/sys/devices/virtual/net/eth0/testing
+/sys/module/cryptomgr/parameters/notests
+/sys/module/8250/parameters/skip_txen_test
+/sys/module/8250_core/parameters/skip_txen_test
+/sys/module/sr_mod/parameters/xa_test
+[?2004hroot@82812eac3605:/app# python3 -c "import datetime; print(datetime.datetime.fromisoformat('2023-01-01T12:00:00.123456789+00:00'))"
+[?2004l2023-01-01 12:00:00.123456+00:00
+[?2004hroot@82812eac3605:/app# python3 -c "import datetime; print(datetime.datetime.fromisoformat('2023-01-01T12:00:00Z'))"
+[?2004l2023-01-01 12:00:00+00:00
+[?2004hroot@82812eac3605:/app# cat << 'EOF' > /app/reconcile.py
+[?2004l[?2004h> import csv
+[?2004l[?2004h> import json
+[?2004l[?2004h> import sys
+[?2004l[?2004h> from datetime import datetime
+[?2004l[?2004h> from decimal import Decimal
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def reconcile(csv_path: str) -> dict[str, float | int]:
+[?2004l[?2004h>     # tx_id -> (dt, row)
+[?2004l[?2004h>     latest_records: dict[str, tuple[datetime, dict[str, str]]] = {}
+[?2004l[?2004h> 
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         with open(csv_path, newline="", encoding="utf-8") as f:
+[?2004l[?2004h>             reader = csv.DictReader(f)
+[?2004l[?2004h>             for row in reader:
+[?2004l[?2004h>                 tx_id = row.get("tx_id")
+[?2004l[?2004h>                 timestamp_str = row.get("timestamp")
+[?2004l[?2004h>                 if tx_id is None or timestamp_str is None:
+[?2004l[?2004h>                     continue
+[?2004l[?2004h>                 tx_id = tx_id.strip()
+[?2004l[?2004h>                 timestamp_str = timestamp_str.strip()
+[?2004l[?2004h> 
+[?2004l[?2004h>                 try:
+[?2004l[?2004h>                     dt = datetime.fromisoformat(timestamp_str)
+[?2004l[?2004h>                 except (ValueError, TypeError):
+[?2004l[?2004h>                     continue
+[?2004l[?2004h> 
+[?2004l[?2004h>                 if tx_id not in latest_records:
+[?2004l[?2004h>                     latest_records[tx_id] = (dt, row)
+[?2004l[?2004h>                 else:
+[?2004l[?2004h>                     stored_dt, _ = latest_records[tx_id]
+[?2004l[?2004h>                     if dt >= stored_dt:
+[?2004l[?2004h>                         latest_records[tx_id] = (dt, row)
+[?2004l[?2004h>     except Exception as e:
+[?2004l[?2004h>         # If file reading fails or similar, handle or let raise
+[?2004l[?2004h>         raise
+[?2004l[?2004h> 
+[?2004l[?2004h>     total_valid_amount = Decimal("0")
+[?2004l[?2004h>     valid_count = 0
+[?2004l[?2004h>     failed_count = 0
+[?2004l[?2004h> 
+[?2004l[?2004h>     for dt, row in latest_records.values():
+[?2004l[?2004h>         status = row.get("status", "").strip()
+[?2004l[?2004h>         if status == "SUCCESS":
+[?2004l[?2004h>             valid_count += 1
+[?2004l[?2004h>             amount_str = row.get("amount", "0").strip()
+[?2004l[?2004h>             try:
+[?2004l[?2004h>                 total_valid_amount += Decimal(amount_str)
+[?2004l[?2004h>             except Exception:
+[?2004l[?2004h>                 pass
+[?2004l[?2004h>         elif status == "FAILED":
+[?2004l[?2004h>             failed_count += 1
+[?2004l[?2004h> 
+[?2004l[?2004h>     return {
+[?2004l[?2004h>         "total_valid_amount": float(total_valid_amount),
+[?2004l[?2004h>         "valid_count": valid_count,
+[?2004l[?2004h>         "failed_count": failed_count,
+[?2004l[?2004h>     }
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def main() -> None:
+[?2004l[?2004h>     if len(sys.argv) != 2:
+[?2004l[?2004h>         print("Usage: python reconcile.py <csv_path>", file=sys.stderr)
+[?2004l[?2004h>         sys.exit(1)
+[?2004l[?2004h> 
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         result = reconcile(sys.argv[1])
+[?2004l[?2004h>         print(json.dumps(result))
+[?2004l[?2004h>     except Exception as e:
+[?2004l[?2004h>         print(f"Error: {e}", file=sys.stderr)
+[?2004l[?2004h>         sys.exit(1)
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> if __name__ == "__main__":
+[?2004l[?2004h>     main()
+[?2004l[?2004h> EOF
+[?2004l[?2004hroot@82812eac3605:/app# cat << 'EOF' > /app/test_reconcile.py
+[?2004l[?2004h> import subprocess
+[?2004l[?2004h> import tempfile
+[?2004l[?2004h> import os
+[?2004l[?2004h> import json
+[?2004l[?2004h> 
+[?2004l[?2004h> def run_reconcile(csv_content):
+[?2004l[?2004h>     with tempfile.NamedTemporaryFile(mode='w', delete=False, suffix='.csv') as tf:
+[?2004l[?2004h>         tf.write(csv_content)
+[?2004l[?2004h>         tf_name = tf.name
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         res = subprocess.run(['python3', '/app/reconcile.py', tf_name], capture_output=True, text=True)
+[?2004l[?2004h>         return res.returncode, res.stdout, res.stderr
+[?2004l[?2004h>     finally:
+[?2004l[?2004h>         os.unlink(tf_name)
+[?2004l[?2004h> 
+[?2004l[?2004h> # Test 1: Basic SUCCESS, FAILED, PENDING
+[?2004l[?2004h> csv_data = """tx_id,timestamp,amount,status
+[?2004l[?2004h> tx1,2023-01-01T10:00:00Z,100.50,SUCCESS
+[?2004l[?2004h> tx2,2023-01-01T10:05:00Z,50.00,FAILED
+[?2004l[?2004h> tx3,2023-01-01T10:10:00Z,200.00,PENDING
+[?2004l[?2004h> """
+[?2004l[?2004h> code, out, err = run_reconcile(csv_data)
+[?2004l[?2004h> print("Test 1:", code, out.strip(), err)
+[?2004l[?2004h> assert code == 0
+[?2004l[?2004h> res_json = json.loads(out)
+[?2004l[?2004h> assert res_json["valid_count"] == 1
+[?2004l[?2004h> assert res_json["failed_count"] == 1
+[?2004l[?2004h> assert res_json["total_valid_amount"] == 100.50
+[?2004l[?2004h> 
+[?2004l[?2004h> # Test 2: Duplicate tx_id with timezone comparison and equal timestamp order
+[?2004l[?2004h> csv_data = """tx_id,timestamp,amount,status
+[?2004l[?2004h> tx1,2023-01-01T10:00:00+02:00,100.00,SUCCESS
+[?2004l[?2004h> tx1,2023-01-01T08:00:00Z,150.00,SUCCESS
+[?2004l[?2004h> tx2,2023-01-01T12:00:00Z,200.00,SUCCESS
+[?2004l[?2004h> tx2,2023-01-01T12:00:00Z,250.00,SUCCESS
+[?2004l[?2004h> """
+[?2004l[?2004h> code, out, err = run_reconcile(csv_data)
+[?2004l[?2004h> print("Test 2:", code, out.strip(), err)
+[?2004l[?2004h> assert code == 0
+[?2004l[?2004h> res_json = json.loads(out)
+[?2004l[?2004h> # tx1: 10:00+02:00 is 08:00Z. First row is 08:00Z, second row is 08:00Z. Timestamps are equal! Second row (150.00) wins.
+[?2004l[?2004h> # tx2: both 12:00Z. Second row (250.00) wins.
+[?2004l[?2004h> # total = 150.00 + 250.00 = 400.00
+[?2004l[?2004h> assert res_json["valid_count"] == 2
+[?2004l[?2004h> assert res_json["total_valid_amount"] == 400.0
+[?2004l[?2004h> 
+[?2004l[?2004h> # Test 3: Invalid timestamp ignored
+[?2004l[?2004h> csv_data = """tx_id,timestamp,amount,status
+[?2004l[?2004h> tx1,2023-01-01T10:00:00Z,100.00,SUCCESS
+[?2004l[?2004h> tx1,invalid-ts,200.00,SUCCESS
+[?2004l[?2004h> """
+[?2004l[?2004h> code, out, err = run_reconcile(csv_data)
+[?2004l[?2004h> print(
+[?2004l[?2004h>   "Test 3:", code, out.strip(), err
+[?2004l[?2004h> )
+[?2004l[?2004h> assert code == 0
+[?2004l[?2004h> res_json = json.loads(out)
+[?2004l[?2004h> # invalid-ts row ignored, so valid record tx1 with 100.00 remains
+[?2004l[?2004h> assert res_json["valid_count"] == 1
+[?2004l[?2004h> assert res_json["total_valid_amount"] == 100.0
+[?2004l[?2004h> 
+[?2004l[?2004h> # Test 4: CLI usage on wrong arguments
+[?2004l[?2004h> res = subprocess.run(['python3', '/app/reconcile.py'], capture_output=True, text=True)
+[?2004l[?2004h> print("Test 4 (no args):", res.returncode, res.stderr.strip())
+[?2004l[?2004h> assert res.returncode != 0
+[?2004l[?2004h> assert len(res.stderr) > 0
+[?2004l[?2004h> 
+[?2004l[?2004h> print("All tests passed successfully!")
+[?2004l[?2004h> EOF
+[?2004l[?2004hroot@82812eac3605:/app# python3 /app/test_reconcile.py
+[?2004lTest 1: 0 {"total_valid_amount": 100.5, "valid_count": 1, "failed_count": 1} 
+Test 2: 0 {"total_valid_amount": 400.0, "valid_count": 2, "failed_count": 0} 
+Test 3: 0 {"total_valid_amount": 100.0, "valid_count": 1, "failed_count": 0} 
+Test 4 (no args): 1 Usage: python reconcile.py <csv_path>
+All tests passed successfully!
+[?2004hroot@82812eac3605:/app# rm /app/test_reconcile.py
+[?2004l[?2004hroot@82812eac3605:/app# git status
+[?2004lbash: git: command not found
+[?2004hroot@82812eac3605:/app# 
